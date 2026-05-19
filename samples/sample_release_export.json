@@ -1,0 +1,159 @@
+{
+  "id": 100,
+  "revision": 8,
+  "name": "Sample Classic Release",
+  "path": "\\Internal\\Apps",
+  "releaseNameFormat": "$(Build.BuildNumber)-$(rev:r)",
+  "description": "Sample Azure DevOps Classic Release export for local testing.",
+  "url": "https://vsrm.dev.azure.com/example/DemoProject/_apis/release/definitions/100",
+  "_links": {
+    "self": {
+      "href": "https://vsrm.dev.azure.com/example/DemoProject/_apis/release/definitions/100"
+    }
+  },
+  "createdBy": {
+    "displayName": "Release Admin"
+  },
+  "createdOn": "2025-01-01T00:00:00Z",
+  "modifiedBy": {
+    "displayName": "Release Admin"
+  },
+  "modifiedOn": "2025-02-01T00:00:00Z",
+  "lastRelease": {
+    "id": 999
+  },
+  "projectReference": {
+    "id": "11111111-1111-1111-1111-111111111111",
+    "name": "DemoProject"
+  },
+  "variables": {
+    "app_name": {
+      "value": "demo-web",
+      "allowOverride": true
+    },
+    "env_name": {
+      "value": "dev",
+      "allowOverride": true
+    },
+    "plain_var": {
+      "value": "original",
+      "allowOverride": false
+    }
+  },
+  "artifacts": [
+    {
+      "sourceId": "11111111-1111-1111-1111-111111111111:42",
+      "type": "Build",
+      "alias": "_demo-ci",
+      "isPrimary": true,
+      "definitionReference": {
+        "definition": {
+          "id": "42",
+          "name": "demo-ci"
+        },
+        "project": {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "name": "DemoProject"
+        },
+        "defaultVersionType": {
+          "id": "latestType",
+          "name": "Latest"
+        }
+      }
+    }
+  ],
+  "environments": [
+    {
+      "id": 10,
+      "name": "Dev",
+      "rank": 1,
+      "owner": {
+        "displayName": "Release Admin",
+        "uniqueName": "release-admin@example.com"
+      },
+      "badgeUrl": "https://vsrm.dev.azure.com/example/_apis/public/release/badge/100/10",
+      "currentRelease": {
+        "id": 990
+      },
+      "deployStep": {
+        "id": 1
+      },
+      "variables": {
+        "resource_group": {
+          "value": "rg-demo-dev",
+          "allowOverride": true
+        },
+        "web_app_name": {
+          "value": "demo-web-dev",
+          "allowOverride": true
+        }
+      },
+      "preDeployApprovals": {
+        "approvals": [
+          {
+            "id": 501,
+            "rank": 1,
+            "isAutomated": true
+          }
+        ]
+      },
+      "postDeployApprovals": {
+        "approvals": [
+          {
+            "id": 502,
+            "rank": 1,
+            "isAutomated": true
+          }
+        ]
+      },
+      "deployPhases": [
+        {
+          "name": "Agent phase",
+          "phaseType": "agentBasedDeployment",
+          "rank": 1,
+          "deploymentInput": {
+            "queueId": 7,
+            "parallelExecution": {
+              "parallelExecutionType": "none"
+            },
+            "demands": [],
+            "artifactDownloadInput": {
+              "downloadInputs": []
+            }
+          },
+          "workflowTasks": [
+            {
+              "taskId": "497d490f-eea7-4f2b-ab94-48d9c1acdcb1",
+              "name": "Azure App Service Deploy",
+              "version": "4.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 0,
+              "inputs": {
+                "ConnectedServiceNameARM": "service-connection-old",
+                "WebAppName": "demo-web-dev",
+                "ResourceGroupName": "rg-demo-dev",
+                "Package": "$(System.DefaultWorkingDirectory)/_demo-ci/drop/**/*.zip"
+              }
+            },
+            {
+              "taskId": "e213ff0f-5d5c-4791-802d-52ea3e7be1f1",
+              "name": "PowerShell",
+              "version": "2.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 0,
+              "inputs": {
+                "scriptType": "inlineScript",
+                "inlineScript": "Write-Host Deploying $(app_name)"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

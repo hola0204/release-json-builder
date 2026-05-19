@@ -1,0 +1,4 @@
+new_release_name,folder_path,release_name_format,artifact_alias,build_definition_id,stage_name,queue_id,app_name,env_name,service_connection_id,resource_group,web_app_name,package_path
+Demo Web Dev,\Internal\Apps\Dev,$(Build.BuildNumber)-dev-$(rev:r),_demo-ci-dev,101,Dev,8,demo-web,dev,svc-dev,rg-demo-dev,demo-web-dev,$(System.DefaultWorkingDirectory)/_demo-ci-dev/drop/**/*.zip
+Demo Web QA,\Internal\Apps\QA,$(Build.BuildNumber)-qa-$(rev:r),_demo-ci-qa,102,QA,9,demo-web,qa,svc-qa,rg-demo-qa,demo-web-qa,$(System.DefaultWorkingDirectory)/_demo-ci-qa/drop/**/*.zip
+

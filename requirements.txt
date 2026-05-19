@@ -1,0 +1,7 @@
+streamlit
+pandas
+numpy<1.25
+openpyxl
+requests
+pytest
+requests-mock
