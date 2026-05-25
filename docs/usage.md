@@ -75,7 +75,37 @@ http://localhost:8501
 python -m pytest -q
 ```
 
-## 四、修改單一 Release JSON
+## 四、用工廠情境 sample 觀察 GUI 痛點
+
+如果要模擬比較像生產環境的 Classic Release Pipeline，可以上傳：
+
+```text
+samples/sample_factory_release_export.json
+```
+
+這份資料是假的，但刻意放入常見工廠部署會關心的欄位：
+
+- 廠區：`factory_site`
+- JK8S cluster：`jk8s_cluster`
+- 部署環境：`deploy_env`
+- 程式名稱：`app_name`
+- namespace
+- Kubernetes service connection
+- image repository / image tag
+- ingress host
+- DEV / QA / PROD stages
+- approval
+- render manifest / deploy manifest / smoke test / audit tasks
+
+觀察重點：
+
+1. **Basic Settings** 是否足夠清楚。
+2. **Stages / Variables** 裡 release variables 和 environment variables 是否太混。
+3. **Task Inputs** 是否太像原始 JSON，少用的人是否難以知道該改哪幾格。
+4. 是否需要新增一個更簡單的「Factory Friendly」頁面，只顯示廠區、cluster、環境、app、namespace、service connection 等常用欄位。
+5. batch CSV 欄位是否應該改成公司內部習慣名稱，例如 `廠區`、`Cluster`、`部署環境`、`程式代號`。
+
+## 五、修改單一 Release JSON
 
 ### Basic Settings
 
@@ -131,7 +161,7 @@ python -m pytest -q
 3. 如果是要給 Azure API create 使用，可勾選 **Clean Azure-generated fields for create payload**。
 4. 點 **Download JSON**。
 
-## 五、批次產生 JSON
+## 六、批次產生 JSON
 
 1. 先載入 template JSON。
 2. 進入 **Batch Generate**。
@@ -151,7 +181,13 @@ validation_report.csv
 
 `result.csv` 用來看每一列是否成功產生。`validation_report.csv` 用來看每一列是否有 error 或 warning。
 
-## 六、Batch CSV 欄位說明
+工廠情境 sample 可以搭配：
+
+```text
+samples/sample_factory_batch.csv
+```
+
+## 七、Batch CSV 欄位說明
 
 欄位都不是必填。沒有的欄位會保留 template 原值。
 
@@ -171,7 +207,7 @@ validation_report.csv
 | `web_app_name` | 常見 web app name input |
 | `package_path` | 常見 package path input |
 
-## 七、Azure API Dry-run
+## 八、Azure API Dry-run
 
 如果只要產生 JSON，不需要設定 PAT。
 
@@ -197,7 +233,7 @@ streamlit run app.py
 
 建議先保持 **Dry-run only** 勾選。確認 URL、project、definition name 都正確後，再取消 dry-run。
 
-## 八、測試
+## 九、測試
 
 ```powershell
 python -m compileall .
@@ -210,7 +246,7 @@ python -m pytest -q
 21 passed in 0.72s
 ```
 
-## 九、常見錯誤處理
+## 十、常見錯誤處理
 
 ### Streamlit 問 Email
 
@@ -324,4 +360,3 @@ JSON 缺少 `environments`。Classic Release 的 stage 在 JSON 中叫做 enviro
 ### 不想讓工具打 Azure API
 
 保持 **Dry-run only** 勾選，或不要設定 `AZDO_PAT`。GUI、單筆 JSON、batch JSON 都可以正常使用。
-

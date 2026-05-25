@@ -1,0 +1,636 @@
+{
+  "id": 24001,
+  "revision": 17,
+  "name": "MFG-JK8S-Line-Control-Template",
+  "path": "\\Factory\\JK8S\\Templates",
+  "releaseNameFormat": "$(Date:yyyyMMdd).$(Rev:r)-$(app_name)-$(deploy_env)",
+  "description": "Production-like sample for factory JK8S application deployment. Dummy data only.",
+  "url": "https://vsrm.dev.azure.com/factory-demo/MFGPlatform/_apis/release/definitions/24001",
+  "_links": {
+    "self": {
+      "href": "https://vsrm.dev.azure.com/factory-demo/MFGPlatform/_apis/release/definitions/24001"
+    }
+  },
+  "createdBy": {
+    "displayName": "Release Template Owner",
+    "uniqueName": "release-template@example.com"
+  },
+  "createdOn": "2026-04-10T02:10:00Z",
+  "modifiedBy": {
+    "displayName": "Release Template Owner",
+    "uniqueName": "release-template@example.com"
+  },
+  "modifiedOn": "2026-05-12T08:30:00Z",
+  "lastRelease": {
+    "id": 81234,
+    "name": "Release-81234"
+  },
+  "projectReference": {
+    "id": "9d2e9d60-fab1-4000-9000-000000000001",
+    "name": "MFGPlatform"
+  },
+  "variables": {
+    "factory_site": {
+      "value": "FAB12A",
+      "allowOverride": true
+    },
+    "jk8s_cluster": {
+      "value": "jk8s-fab12a-core",
+      "allowOverride": true
+    },
+    "deploy_env": {
+      "value": "dev",
+      "allowOverride": true
+    },
+    "app_name": {
+      "value": "mes-line-control",
+      "allowOverride": true
+    },
+    "app_display_name": {
+      "value": "MES Line Control Service",
+      "allowOverride": true
+    },
+    "image_repository": {
+      "value": "harbor.factory.local/mfg/mes-line-control",
+      "allowOverride": true
+    },
+    "image_tag": {
+      "value": "$(Build.BuildNumber)",
+      "allowOverride": true
+    },
+    "owner_team": {
+      "value": "MFG-MES-Platform",
+      "allowOverride": true
+    },
+    "change_ticket": {
+      "value": "CHG-000000",
+      "allowOverride": true
+    },
+    "release_note": {
+      "value": "Factory sample release generated from template.",
+      "allowOverride": true
+    }
+  },
+  "artifacts": [
+    {
+      "sourceId": "9d2e9d60-fab1-4000-9000-000000000001:8801",
+      "type": "Build",
+      "alias": "_mes-line-control-ci",
+      "isPrimary": true,
+      "definitionReference": {
+        "definition": {
+          "id": "8801",
+          "name": "MES-Line-Control-CI"
+        },
+        "project": {
+          "id": "9d2e9d60-fab1-4000-9000-000000000001",
+          "name": "MFGPlatform"
+        },
+        "defaultVersionType": {
+          "id": "latestType",
+          "name": "Latest"
+        }
+      }
+    },
+    {
+      "sourceId": "9d2e9d60-fab1-4000-9000-000000000001:repo-factory-deploy-config",
+      "type": "Git",
+      "alias": "_factory-deploy-config",
+      "isPrimary": false,
+      "definitionReference": {
+        "definition": {
+          "id": "repo-factory-deploy-config",
+          "name": "factory-deploy-config"
+        },
+        "project": {
+          "id": "9d2e9d60-fab1-4000-9000-000000000001",
+          "name": "MFGPlatform"
+        },
+        "branches": {
+          "id": "refs/heads/main",
+          "name": "main"
+        }
+      }
+    }
+  ],
+  "environments": [
+    {
+      "id": 310,
+      "name": "DEV-FAB12A-JK8S",
+      "rank": 1,
+      "owner": {
+        "displayName": "MFG DevOps",
+        "uniqueName": "mfg-devops@example.com"
+      },
+      "badgeUrl": "https://vsrm.dev.azure.com/factory-demo/_apis/public/release/badge/24001/310",
+      "currentRelease": {
+        "id": 81234
+      },
+      "deployStep": {
+        "id": 5001
+      },
+      "variables": {
+        "deploy_env": {
+          "value": "dev",
+          "allowOverride": true
+        },
+        "factory_site": {
+          "value": "FAB12A",
+          "allowOverride": true
+        },
+        "jk8s_cluster": {
+          "value": "jk8s-fab12a-core-dev",
+          "allowOverride": true
+        },
+        "namespace": {
+          "value": "mfg-mes-dev",
+          "allowOverride": true
+        },
+        "kubernetes_service_connection": {
+          "value": "svc-jk8s-fab12a-dev",
+          "allowOverride": true
+        },
+        "replica_count": {
+          "value": "2",
+          "allowOverride": true
+        },
+        "ingress_host": {
+          "value": "mes-line-control-dev.fab12a.factory.local",
+          "allowOverride": true
+        },
+        "config_profile": {
+          "value": "application-dev.yaml",
+          "allowOverride": true
+        }
+      },
+      "preDeployApprovals": {
+        "approvals": [
+          {
+            "id": 70101,
+            "rank": 1,
+            "isAutomated": true
+          }
+        ]
+      },
+      "postDeployApprovals": {
+        "approvals": [
+          {
+            "id": 70102,
+            "rank": 1,
+            "isAutomated": true
+          }
+        ]
+      },
+      "deployPhases": [
+        {
+          "name": "Deploy to JK8S",
+          "phaseType": "agentBasedDeployment",
+          "rank": 1,
+          "deploymentInput": {
+            "queueId": 1201,
+            "queueName": "MFG-Windows-AgentPool",
+            "parallelExecution": {
+              "parallelExecutionType": "none"
+            },
+            "demands": [
+              "kubectl",
+              "helm"
+            ],
+            "artifactDownloadInput": {
+              "downloadInputs": [
+                {
+                  "alias": "_mes-line-control-ci",
+                  "artifactType": "Build",
+                  "artifactDownloadMode": "All"
+                },
+                {
+                  "alias": "_factory-deploy-config",
+                  "artifactType": "Git",
+                  "artifactDownloadMode": "All"
+                }
+              ]
+            }
+          },
+          "workflowTasks": [
+            {
+              "taskId": "e213ff0f-5d5c-4791-802d-52ea3e7be1f1",
+              "name": "Validate factory deployment variables",
+              "version": "2.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 5,
+              "inputs": {
+                "targetType": "inline",
+                "script": "Write-Host \"Factory=$(factory_site) Cluster=$(jk8s_cluster) Env=$(deploy_env) App=$(app_name) Namespace=$(namespace)\""
+              }
+            },
+            {
+              "taskId": "1b2a2f12-2f8d-4f7a-a2b6-7d33f2a12001",
+              "name": "Render Kubernetes manifests",
+              "version": "1.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 10,
+              "inputs": {
+                "templatePath": "$(System.DefaultWorkingDirectory)/_factory-deploy-config/apps/$(app_name)/k8s",
+                "outputPath": "$(System.DefaultWorkingDirectory)/rendered/$(deploy_env)",
+                "factorySite": "$(factory_site)",
+                "clusterName": "$(jk8s_cluster)",
+                "environmentName": "$(deploy_env)",
+                "applicationName": "$(app_name)",
+                "namespace": "$(namespace)",
+                "imageRepository": "$(image_repository)",
+                "imageTag": "$(image_tag)",
+                "replicas": "$(replica_count)",
+                "ingressHost": "$(ingress_host)",
+                "configProfile": "$(config_profile)"
+              }
+            },
+            {
+              "taskId": "a3f4f1d0-67f0-4c41-8c44-000000000111",
+              "name": "Deploy manifests to JK8S",
+              "version": "0.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 20,
+              "inputs": {
+                "action": "deploy",
+                "kubernetesServiceEndpoint": "$(kubernetes_service_connection)",
+                "namespace": "$(namespace)",
+                "strategy": "canary",
+                "percentage": "25",
+                "manifests": "$(System.DefaultWorkingDirectory)/rendered/$(deploy_env)/*.yaml",
+                "containers": "$(image_repository):$(image_tag)",
+                "imagePullSecrets": "factory-harbor-pull-secret",
+                "arguments": "--record"
+              }
+            },
+            {
+              "taskId": "e213ff0f-5d5c-4791-802d-52ea3e7be1f1",
+              "name": "Smoke test service health",
+              "version": "2.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 8,
+              "inputs": {
+                "targetType": "inline",
+                "script": "Invoke-WebRequest -UseBasicParsing https://$(ingress_host)/actuator/health -TimeoutSec 30"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 320,
+      "name": "QA-FAB12A-JK8S",
+      "rank": 2,
+      "owner": {
+        "displayName": "MFG QA Release Owner",
+        "uniqueName": "mfg-qa-release@example.com"
+      },
+      "badgeUrl": "https://vsrm.dev.azure.com/factory-demo/_apis/public/release/badge/24001/320",
+      "currentRelease": {
+        "id": 81234
+      },
+      "deployStep": {
+        "id": 5002
+      },
+      "variables": {
+        "deploy_env": {
+          "value": "qa",
+          "allowOverride": true
+        },
+        "factory_site": {
+          "value": "FAB12A",
+          "allowOverride": true
+        },
+        "jk8s_cluster": {
+          "value": "jk8s-fab12a-core-qa",
+          "allowOverride": true
+        },
+        "namespace": {
+          "value": "mfg-mes-qa",
+          "allowOverride": true
+        },
+        "kubernetes_service_connection": {
+          "value": "svc-jk8s-fab12a-qa",
+          "allowOverride": true
+        },
+        "replica_count": {
+          "value": "2",
+          "allowOverride": true
+        },
+        "ingress_host": {
+          "value": "mes-line-control-qa.fab12a.factory.local",
+          "allowOverride": true
+        },
+        "config_profile": {
+          "value": "application-qa.yaml",
+          "allowOverride": true
+        }
+      },
+      "preDeployApprovals": {
+        "approvals": [
+          {
+            "id": 70201,
+            "rank": 1,
+            "isAutomated": false,
+            "approver": {
+              "displayName": "QA Lead"
+            }
+          }
+        ]
+      },
+      "postDeployApprovals": {
+        "approvals": [
+          {
+            "id": 70202,
+            "rank": 1,
+            "isAutomated": true
+          }
+        ]
+      },
+      "deployPhases": [
+        {
+          "name": "Deploy to JK8S",
+          "phaseType": "agentBasedDeployment",
+          "rank": 1,
+          "deploymentInput": {
+            "queueId": 1202,
+            "queueName": "MFG-Linux-AgentPool",
+            "parallelExecution": {
+              "parallelExecutionType": "none"
+            },
+            "demands": [
+              "kubectl",
+              "helm"
+            ],
+            "artifactDownloadInput": {
+              "downloadInputs": [
+                {
+                  "alias": "_mes-line-control-ci",
+                  "artifactType": "Build",
+                  "artifactDownloadMode": "All"
+                }
+              ]
+            }
+          },
+          "workflowTasks": [
+            {
+              "taskId": "e213ff0f-5d5c-4791-802d-52ea3e7be1f1",
+              "name": "Validate factory deployment variables",
+              "version": "2.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 5,
+              "inputs": {
+                "targetType": "inline",
+                "script": "Write-Host \"Factory=$(factory_site) Cluster=$(jk8s_cluster) Env=$(deploy_env) App=$(app_name) Namespace=$(namespace)\""
+              }
+            },
+            {
+              "taskId": "1b2a2f12-2f8d-4f7a-a2b6-7d33f2a12001",
+              "name": "Render Kubernetes manifests",
+              "version": "1.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 10,
+              "inputs": {
+                "templatePath": "$(System.DefaultWorkingDirectory)/_factory-deploy-config/apps/$(app_name)/k8s",
+                "outputPath": "$(System.DefaultWorkingDirectory)/rendered/$(deploy_env)",
+                "factorySite": "$(factory_site)",
+                "clusterName": "$(jk8s_cluster)",
+                "environmentName": "$(deploy_env)",
+                "applicationName": "$(app_name)",
+                "namespace": "$(namespace)",
+                "imageRepository": "$(image_repository)",
+                "imageTag": "$(image_tag)",
+                "replicas": "$(replica_count)",
+                "ingressHost": "$(ingress_host)",
+                "configProfile": "$(config_profile)"
+              }
+            },
+            {
+              "taskId": "a3f4f1d0-67f0-4c41-8c44-000000000111",
+              "name": "Deploy manifests to JK8S",
+              "version": "0.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 20,
+              "inputs": {
+                "action": "deploy",
+                "kubernetesServiceEndpoint": "$(kubernetes_service_connection)",
+                "namespace": "$(namespace)",
+                "strategy": "canary",
+                "percentage": "50",
+                "manifests": "$(System.DefaultWorkingDirectory)/rendered/$(deploy_env)/*.yaml",
+                "containers": "$(image_repository):$(image_tag)",
+                "imagePullSecrets": "factory-harbor-pull-secret",
+                "arguments": "--record"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 330,
+      "name": "PROD-FAB12A-JK8S",
+      "rank": 3,
+      "owner": {
+        "displayName": "MFG Production Release Owner",
+        "uniqueName": "mfg-prod-release@example.com"
+      },
+      "badgeUrl": "https://vsrm.dev.azure.com/factory-demo/_apis/public/release/badge/24001/330",
+      "currentRelease": {
+        "id": 81234
+      },
+      "deployStep": {
+        "id": 5003
+      },
+      "variables": {
+        "deploy_env": {
+          "value": "prod",
+          "allowOverride": true
+        },
+        "factory_site": {
+          "value": "FAB12A",
+          "allowOverride": true
+        },
+        "jk8s_cluster": {
+          "value": "jk8s-fab12a-core-prod",
+          "allowOverride": true
+        },
+        "namespace": {
+          "value": "mfg-mes-prod",
+          "allowOverride": true
+        },
+        "kubernetes_service_connection": {
+          "value": "svc-jk8s-fab12a-prod",
+          "allowOverride": true
+        },
+        "replica_count": {
+          "value": "4",
+          "allowOverride": true
+        },
+        "ingress_host": {
+          "value": "mes-line-control.fab12a.factory.local",
+          "allowOverride": true
+        },
+        "config_profile": {
+          "value": "application-prod.yaml",
+          "allowOverride": true
+        },
+        "maintenance_window": {
+          "value": "Sun 02:00-04:00",
+          "allowOverride": true
+        }
+      },
+      "preDeployApprovals": {
+        "approvals": [
+          {
+            "id": 70301,
+            "rank": 1,
+            "isAutomated": false,
+            "approver": {
+              "displayName": "Production Control"
+            }
+          },
+          {
+            "id": 70302,
+            "rank": 2,
+            "isAutomated": false,
+            "approver": {
+              "displayName": "MES Application Owner"
+            }
+          }
+        ]
+      },
+      "postDeployApprovals": {
+        "approvals": [
+          {
+            "id": 70303,
+            "rank": 1,
+            "isAutomated": false,
+            "approver": {
+              "displayName": "Production Verification"
+            }
+          }
+        ]
+      },
+      "deployPhases": [
+        {
+          "name": "Deploy to JK8S",
+          "phaseType": "agentBasedDeployment",
+          "rank": 1,
+          "deploymentInput": {
+            "queueId": 1301,
+            "queueName": "MFG-Prod-AgentPool",
+            "parallelExecution": {
+              "parallelExecutionType": "none"
+            },
+            "demands": [
+              "kubectl",
+              "helm",
+              "change-window-approved"
+            ],
+            "artifactDownloadInput": {
+              "downloadInputs": [
+                {
+                  "alias": "_mes-line-control-ci",
+                  "artifactType": "Build",
+                  "artifactDownloadMode": "All"
+                },
+                {
+                  "alias": "_factory-deploy-config",
+                  "artifactType": "Git",
+                  "artifactDownloadMode": "All"
+                }
+              ]
+            }
+          },
+          "workflowTasks": [
+            {
+              "taskId": "e213ff0f-5d5c-4791-802d-52ea3e7be1f1",
+              "name": "Validate factory deployment variables",
+              "version": "2.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 5,
+              "inputs": {
+                "targetType": "inline",
+                "script": "Write-Host \"Factory=$(factory_site) Cluster=$(jk8s_cluster) Env=$(deploy_env) App=$(app_name) Namespace=$(namespace) Change=$(change_ticket)\""
+              }
+            },
+            {
+              "taskId": "1b2a2f12-2f8d-4f7a-a2b6-7d33f2a12001",
+              "name": "Render Kubernetes manifests",
+              "version": "1.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 10,
+              "inputs": {
+                "templatePath": "$(System.DefaultWorkingDirectory)/_factory-deploy-config/apps/$(app_name)/k8s",
+                "outputPath": "$(System.DefaultWorkingDirectory)/rendered/$(deploy_env)",
+                "factorySite": "$(factory_site)",
+                "clusterName": "$(jk8s_cluster)",
+                "environmentName": "$(deploy_env)",
+                "applicationName": "$(app_name)",
+                "namespace": "$(namespace)",
+                "imageRepository": "$(image_repository)",
+                "imageTag": "$(image_tag)",
+                "replicas": "$(replica_count)",
+                "ingressHost": "$(ingress_host)",
+                "configProfile": "$(config_profile)"
+              }
+            },
+            {
+              "taskId": "a3f4f1d0-67f0-4c41-8c44-000000000111",
+              "name": "Deploy manifests to JK8S",
+              "version": "0.*",
+              "enabled": true,
+              "alwaysRun": false,
+              "continueOnError": false,
+              "timeoutInMinutes": 30,
+              "inputs": {
+                "action": "deploy",
+                "kubernetesServiceEndpoint": "$(kubernetes_service_connection)",
+                "namespace": "$(namespace)",
+                "strategy": "rolling",
+                "percentage": "100",
+                "manifests": "$(System.DefaultWorkingDirectory)/rendered/$(deploy_env)/*.yaml",
+                "containers": "$(image_repository):$(image_tag)",
+                "imagePullSecrets": "factory-harbor-pull-secret",
+                "arguments": "--record"
+              }
+            },
+            {
+              "taskId": "e213ff0f-5d5c-4791-802d-52ea3e7be1f1",
+              "name": "Write deployment audit record",
+              "version": "2.*",
+              "enabled": true,
+              "alwaysRun": true,
+              "continueOnError": true,
+              "timeoutInMinutes": 5,
+              "inputs": {
+                "targetType": "inline",
+                "script": "Write-Host \"Audit App=$(app_name) Site=$(factory_site) Cluster=$(jk8s_cluster) Namespace=$(namespace) Change=$(change_ticket) Release=$(Release.ReleaseName)\""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

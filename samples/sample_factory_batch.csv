@@ -1,0 +1,3 @@
+new_release_name,folder_path,release_name_format,artifact_alias,build_definition_id,stage_name,queue_id,app_name,env_name,service_connection_id,resource_group,web_app_name,package_path
+FAB12A MES Line Control DEV,\Factory\JK8S\FAB12A,$(Date:yyyyMMdd).$(Rev:r)-mes-line-control-dev,_mes-line-control-ci,8801,DEV-FAB12A-JK8S,1201,mes-line-control,dev,svc-jk8s-fab12a-dev,unused-for-k8s,mes-line-control-dev,$(System.DefaultWorkingDirectory)/rendered/dev/*.yaml
+FAB15B MES Alarm Gateway QA,\Factory\JK8S\FAB15B,$(Date:yyyyMMdd).$(Rev:r)-mes-alarm-gateway-qa,_mes-alarm-gateway-ci,8815,QA-FAB15B-JK8S,1215,mes-alarm-gateway,qa,svc-jk8s-fab15b-qa,unused-for-k8s,mes-alarm-gateway-qa,$(System.DefaultWorkingDirectory)/rendered/qa/*.yaml

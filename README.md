@@ -31,7 +31,9 @@ ado-release-json-builder/
 ├─ tests/                         # pytest 測試
 ├─ samples/
 │  ├─ sample_release_export.json  # 測試用 release export JSON
-│  └─ sample_batch.csv            # 測試用批次 CSV
+│  ├─ sample_factory_release_export.json # 較接近工廠 JK8S 情境的假資料
+│  ├─ sample_batch.csv            # 測試用批次 CSV
+│  └─ sample_factory_batch.csv    # 工廠情境批次 CSV 假資料
 ├─ outputs/                       # 本機輸出資料夾
 └─ docs/
    └─ usage.md                    # 更詳細的操作與排錯說明
@@ -176,6 +178,26 @@ EOF
 9. 預覽 JSON。
 10. 點 **Download JSON**。
 
+如果想觀察比較像工廠生產情境、欄位也比較雜的 template，可以改上傳：
+
+```text
+samples/sample_factory_release_export.json
+```
+
+這份假資料包含：
+
+- 廠區：`factory_site`
+- JK8S cluster：`jk8s_cluster`
+- 部署環境：`deploy_env`
+- 程式名稱：`app_name`
+- namespace
+- image repository / image tag
+- Kubernetes service connection
+- DEV / QA / PROD stages
+- render manifest、deploy manifest、smoke test、audit record 等 workflow tasks
+
+它的目的不是代表真實公司設定，而是讓我們有一份「欄位夠雜」的樣本，可以觀察目前 GUI 哪些地方對少用的人不夠直覺。
+
 ## 批次產生 JSON
 
 1. 先載入 template JSON。
@@ -184,6 +206,12 @@ EOF
 4. 點 **Batch Preview** 檢查每列結果。
 5. 點 **Generate ZIP**。
 6. 下載 ZIP。
+
+如果你使用工廠情境 sample，也可以搭配：
+
+```text
+samples/sample_factory_batch.csv
+```
 
 ZIP 內容：
 
@@ -368,4 +396,3 @@ streamlit run app.py --server.address 0.0.0.0
 - Batch replacement 主要支援常見 Azure App Service Deploy 欄位。
 - 多 artifact 的 pipeline 目前 batch 預設修改第一個 artifact；GUI 仍可顯示並修改多個 artifact。
 - 本工具不替代 Azure DevOps 權限控管與審核流程。
-
