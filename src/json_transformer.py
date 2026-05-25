@@ -3,6 +3,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Iterable
 
+from .task_input_aliases import TASK_INPUT_ALIASES
+
 
 # Azure DevOps export 會帶來源 definition 的系統欄位。
 # Create 新 definition 前不應該複製這些欄位，否則 API 可能拒絕或產生不可預期結果。
@@ -26,42 +28,6 @@ ENVIRONMENT_CREATE_REMOVE_FIELDS = {
     "deployStep",
 }
 
-# 批次 CSV 使用容易理解的欄位名稱；實際 Azure task inputs 名稱可能因 task 版本不同。
-# 這個 mapping 用來把 service_connection_id/resource_group 等欄位套到常見 input key。
-TASK_INPUT_ALIASES = {
-    "service_connection_id": {
-        "ConnectedServiceName",
-        "ConnectedServiceNameARM",
-        "connectedServiceName",
-        "connectedServiceNameARM",
-        "azureSubscription",
-        "azureSubscriptionEndpoint",
-    },
-    "resource_group": {
-        "ResourceGroupName",
-        "resourceGroupName",
-        "resourceGroup",
-        "ResourceGroup",
-    },
-    "web_app_name": {
-        "WebAppName",
-        "webAppName",
-        "webApp",
-        "appName",
-        "app_name",
-    },
-    "package_path": {
-        "Package",
-        "package",
-        "packagePath",
-        "packageForLinux",
-        "WebAppPackage",
-    },
-    "app_name": {"appName", "AppName", "applicationName", "app_name"},
-    "env_name": {"environmentName", "EnvironmentName", "envName", "env_name"},
-}
-
-
 def _is_blank(value: Any) -> bool:
     """判斷 CSV/Excel/GUI 表格裡的空值。
 
@@ -78,6 +44,22 @@ def _is_blank(value: Any) -> bool:
     except Exception:
         pass
     return isinstance(value, str) and value.strip() == ""
+
+
+def _to_bool(value: Any, default: bool = False) -> bool:
+    if _is_blank(value):
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in {"true", "yes", "y", "1", "on"}:
+            return True
+        if normalized in {"false", "no", "n", "0", "off"}:
+            return False
+    return default
 
 
 def _to_rows(data: Any) -> list[dict[str, Any]]:
@@ -220,14 +202,23 @@ def apply_variable_changes(definition: dict[str, Any], rows: Any) -> dict[str, A
         if str(original_name) != variable_name and original_name in variables:
             variables.pop(original_name, None)
         if "value" in row:
-            is_secret = bool(row.get("isSecret", payload.get("isSecret", False)))
+            is_secret = _to_bool(
+                row.get("isSecret", payload.get("isSecret", False)),
+                default=_to_bool(payload.get("isSecret", False)),
+            )
             if not (is_secret and _is_blank(row["value"])):
                 # secret variable 如果 GUI 顯示空值，不主動覆蓋，避免不小心清掉機密值。
                 payload["value"] = "" if row["value"] is None else row["value"]
         if "isSecret" in row:
-            payload["isSecret"] = bool(row["isSecret"])
+            payload["isSecret"] = _to_bool(
+                row["isSecret"],
+                default=_to_bool(payload.get("isSecret", False)),
+            )
         if "allowOverride" in row:
-            payload["allowOverride"] = bool(row["allowOverride"])
+            payload["allowOverride"] = _to_bool(
+                row["allowOverride"],
+                default=_to_bool(payload.get("allowOverride", False)),
+            )
         variables[variable_name] = payload
     return updated
 
@@ -320,23 +311,31 @@ def apply_task_input_changes(definition: dict[str, Any], rows: Any) -> dict[str,
 
         for flag in ("enabled", "alwaysRun", "continueOnError"):
             if flag in row and not _is_blank(row[flag]):
-                task[flag] = bool(row[flag])
+                task[flag] = _to_bool(row[flag], default=_to_bool(task.get(flag, False)))
         if "timeoutInMinutes" in row and not _is_blank(row["timeoutInMinutes"]):
             task["timeoutInMinutes"] = _as_int_if_possible(row["timeoutInMinutes"])
     return updated
 
 
-def _update_first_artifact(definition: dict[str, Any], key: str, value: Any) -> None:
-    """批次模式的簡化策略：預設修改第一個 artifact。
+def _update_artifact(
+    definition: dict[str, Any],
+    artifact_index: int | None,
+    key: str,
+    value: Any,
+) -> None:
+    """批次模式預設修改第一個 artifact，也可用 artifact_index 指定。
 
     大多數 Classic Release pipeline 只有一個主要 build artifact。
-    若未來要支援多 artifact，可在 batch CSV 增加 artifact_index 再擴充這裡。
+    若 batch CSV 提供 artifact_index，則只修改該 artifact。
     """
 
     artifacts = definition.get("artifacts") or []
     if not isinstance(artifacts, list) or not artifacts:
         return
-    artifact = artifacts[0]
+    target_index = 0 if artifact_index is None else artifact_index
+    if target_index < 0 or target_index >= len(artifacts):
+        return
+    artifact = artifacts[target_index]
     if not isinstance(artifact, dict):
         return
     if key == "artifact_alias":
@@ -353,8 +352,17 @@ def _update_first_artifact(definition: dict[str, Any], key: str, value: Any) -> 
             artifact["sourceId"] = f"{project_part}:{_as_int_if_possible(value)}"
 
 
-def _update_variables_by_name(definition: dict[str, Any], column: str, value: Any) -> None:
-    """批次欄位名稱若剛好等於 variable 名稱，就更新該 variable。"""
+def _update_variables_by_name(
+    definition: dict[str, Any],
+    column: str,
+    value: Any,
+    environment_index: int | None = None,
+) -> None:
+    """批次欄位名稱若剛好等於 variable 名稱，就更新該 variable。
+
+    release-level variable 是全域設定；environment_index 只限制 environment variables。
+    environment_index=None 時保留既有 batch 相容行為，更新所有 matching environment variables。
+    """
 
     variables = definition.get("variables") or {}
     if isinstance(variables, dict) and column in variables:
@@ -367,7 +375,13 @@ def _update_variables_by_name(definition: dict[str, Any], column: str, value: An
     environments = definition.get("environments") or []
     if not isinstance(environments, list):
         return
-    for environment in environments:
+    if environment_index is None:
+        target_environments = environments
+    elif 0 <= environment_index < len(environments):
+        target_environments = [environments[environment_index]]
+    else:
+        target_environments = []
+    for environment in target_environments:
         if not isinstance(environment, dict):
             continue
         env_variables = environment.get("variables") or {}
@@ -379,8 +393,17 @@ def _update_variables_by_name(definition: dict[str, Any], column: str, value: An
                 env_variables[column] = {"value": value}
 
 
-def _update_task_inputs_by_alias(definition: dict[str, Any], column: str, value: Any) -> None:
-    """用 TASK_INPUT_ALIASES 將 batch 欄位套到常見 task input。"""
+def _update_task_inputs_by_alias(
+    definition: dict[str, Any],
+    column: str,
+    value: Any,
+    environment_index: int | None = None,
+) -> None:
+    """用 TASK_INPUT_ALIASES 將 batch 欄位套到常見 task input。
+
+    environment_index 有值時只修改指定 stage，降低批次誤改所有環境的風險。
+    environment_index=None 時保留既有 batch 相容行為，更新所有 environments 的 matching task inputs。
+    """
 
     aliases = TASK_INPUT_ALIASES.get(column, set())
     if not aliases:
@@ -388,7 +411,13 @@ def _update_task_inputs_by_alias(definition: dict[str, Any], column: str, value:
     environments = definition.get("environments") or []
     if not isinstance(environments, list):
         return
-    for environment in environments:
+    if environment_index is None:
+        target_environments = environments
+    elif 0 <= environment_index < len(environments):
+        target_environments = [environments[environment_index]]
+    else:
+        target_environments = []
+    for environment in target_environments:
         if not isinstance(environment, dict):
             continue
         for phase in environment.get("deployPhases") or []:
@@ -406,13 +435,21 @@ def _update_task_inputs_by_alias(definition: dict[str, Any], column: str, value:
 
 
 def apply_batch_row(definition: dict[str, Any], row: Any) -> dict[str, Any]:
-    """用 batch CSV/Excel 的一列產生一份新的 Release Definition JSON。"""
+    """用 batch CSV/Excel 的一列產生一份新的 Release Definition JSON。
+
+    artifact_alias/build_definition_id、stage_name、queue_id 未指定 index 時會修改第 0 個。
+    task inputs / environment variables 在 environment_index 未填時保留既有 batch 相容行為，
+    會更新所有 environments 的 matching 欄位。
+    Quick Builder 會永遠傳入明確 artifact_index/environment_index，所以是 single target mode。
+    """
 
     updated = deepcopy(definition)
     rows = _to_rows(row)
     if not rows:
         return updated
     batch_row = rows[0]
+    artifact_index = _index(batch_row.get("artifact_index"))
+    environment_index = _index(batch_row.get("environment_index"))
 
     mapping = {
         "new_release_name": ("name",),
@@ -425,13 +462,22 @@ def apply_batch_row(definition: dict[str, Any], row: Any) -> dict[str, Any]:
             updated[target_key] = value
 
     if not _is_blank(batch_row.get("artifact_alias")):
-        _update_first_artifact(updated, "artifact_alias", batch_row["artifact_alias"])
+        _update_artifact(updated, artifact_index, "artifact_alias", batch_row["artifact_alias"])
     if not _is_blank(batch_row.get("build_definition_id")):
-        _update_first_artifact(updated, "build_definition_id", batch_row["build_definition_id"])
+        _update_artifact(
+            updated,
+            artifact_index,
+            "build_definition_id",
+            batch_row["build_definition_id"],
+        )
 
     environments = updated.get("environments") or []
     if isinstance(environments, list) and environments:
-        first_environment = environments[0]
+        target_environment_index = 0 if environment_index is None else environment_index
+        if 0 <= target_environment_index < len(environments):
+            first_environment = environments[target_environment_index]
+        else:
+            first_environment = None
         if isinstance(first_environment, dict):
             if not _is_blank(batch_row.get("stage_name")):
                 first_environment["name"] = batch_row["stage_name"]
@@ -447,8 +493,8 @@ def apply_batch_row(definition: dict[str, Any], row: Any) -> dict[str, Any]:
     for column, value in batch_row.items():
         if _is_blank(value):
             continue
-        _update_variables_by_name(updated, str(column), value)
-        _update_task_inputs_by_alias(updated, str(column), value)
+        _update_variables_by_name(updated, str(column), value, environment_index)
+        _update_task_inputs_by_alias(updated, str(column), value, environment_index)
     return updated
 
 

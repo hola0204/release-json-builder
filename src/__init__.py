@@ -7,5 +7,6 @@ __all__ = [
     "validator",
     "batch_processor",
     "azure_devops_client",
+    "smart_mapper",
+    "task_input_aliases",
 ]
-

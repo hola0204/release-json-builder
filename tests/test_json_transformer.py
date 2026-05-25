@@ -12,6 +12,7 @@ from src.json_parser import (
 )
 from src.json_transformer import (
     apply_artifact_changes,
+    apply_batch_row,
     apply_basic_settings,
     apply_environment_changes,
     apply_task_input_changes,
@@ -98,6 +99,124 @@ def test_modify_task_input():
     )
 
 
+def test_boolean_string_values_are_converted_correctly():
+    definition = load_json_file(SAMPLE_RELEASE)
+    rows = parse_release_variables(definition)
+    app_row = next(row for row in rows if row["variable_name"] == "app_name")
+    app_row["isSecret"] = "False"
+    app_row["allowOverride"] = "0"
+
+    updated = apply_variable_changes(definition, [app_row])
+
+    assert updated["variables"]["app_name"]["isSecret"] is False
+    assert updated["variables"]["app_name"]["allowOverride"] is False
+
+
+def test_boolean_true_and_one_values_are_converted_correctly():
+    definition = load_json_file(SAMPLE_RELEASE)
+    rows = parse_release_variables(definition)
+    env_row = next(row for row in rows if row["variable_name"] == "env_name")
+    env_row["isSecret"] = "true"
+    env_row["allowOverride"] = "1"
+
+    updated = apply_variable_changes(definition, [env_row])
+
+    assert updated["variables"]["env_name"]["isSecret"] is True
+    assert updated["variables"]["env_name"]["allowOverride"] is True
+
+
+def test_task_boolean_string_values_are_converted_correctly():
+    definition = load_json_file(SAMPLE_RELEASE)
+    rows = parse_task_inputs(definition)
+    package_row = next(row for row in rows if row["input_key"] == "Package")
+    package_row["enabled"] = "False"
+    package_row["alwaysRun"] = "true"
+    package_row["continueOnError"] = "1"
+
+    updated = apply_task_input_changes(definition, [package_row])
+    task = updated["environments"][0]["deployPhases"][0]["workflowTasks"][0]
+
+    assert task["enabled"] is False
+    assert task["alwaysRun"] is True
+    assert task["continueOnError"] is True
+
+
+def test_batch_row_environment_index_only_updates_target_stage():
+    definition = load_json_file(SAMPLE_RELEASE)
+    definition["environments"].append(deepcopy(definition["environments"][0]))
+    definition["environments"][1]["name"] = "QA"
+    definition["environments"][1]["deployPhases"][0]["deploymentInput"]["queueId"] = 99
+
+    updated = apply_batch_row(
+        definition,
+        {
+            "environment_index": "1",
+            "stage_name": "PROD",
+            "queue_id": "123",
+            "web_app_name": "target-stage-only",
+        },
+    )
+
+    assert updated["environments"][0]["name"] == "Dev"
+    assert updated["environments"][0]["deployPhases"][0]["deploymentInput"]["queueId"] == 7
+    assert (
+        updated["environments"][0]["deployPhases"][0]["workflowTasks"][0]["inputs"]["WebAppName"]
+        == "demo-web-dev"
+    )
+    assert updated["environments"][1]["name"] == "PROD"
+    assert updated["environments"][1]["deployPhases"][0]["deploymentInput"]["queueId"] == 123
+    assert (
+        updated["environments"][1]["deployPhases"][0]["workflowTasks"][0]["inputs"]["WebAppName"]
+        == "target-stage-only"
+    )
+
+
+def test_batch_row_without_environment_index_updates_matching_inputs_in_all_stages():
+    definition = load_json_file(SAMPLE_RELEASE)
+    definition["environments"].append(deepcopy(definition["environments"][0]))
+    definition["environments"][1]["name"] = "QA"
+    definition["environments"][1]["deployPhases"][0]["workflowTasks"][0]["inputs"][
+        "WebAppName"
+    ] = "qa-web"
+
+    updated = apply_batch_row(
+        definition,
+        {
+            "web_app_name": "all-stages-web",
+        },
+    )
+
+    assert (
+        updated["environments"][0]["deployPhases"][0]["workflowTasks"][0]["inputs"]["WebAppName"]
+        == "all-stages-web"
+    )
+    assert (
+        updated["environments"][1]["deployPhases"][0]["workflowTasks"][0]["inputs"]["WebAppName"]
+        == "all-stages-web"
+    )
+
+
+def test_batch_row_artifact_index_only_updates_target_artifact():
+    definition = load_json_file(SAMPLE_RELEASE)
+    definition["artifacts"].append(deepcopy(definition["artifacts"][0]))
+    definition["artifacts"][1]["alias"] = "_second-ci"
+    definition["artifacts"][1]["definitionReference"]["definition"]["id"] = "900"
+
+    updated = apply_batch_row(
+        definition,
+        {
+            "artifact_index": "1",
+            "artifact_alias": "_target-ci",
+            "build_definition_id": "901",
+        },
+    )
+
+    assert updated["artifacts"][0]["alias"] == "_demo-ci"
+    assert updated["artifacts"][0]["definitionReference"]["definition"]["id"] == "42"
+    assert updated["artifacts"][1]["alias"] == "_target-ci"
+    assert updated["artifacts"][1]["definitionReference"]["definition"]["id"] == "901"
+
+
 def test_clean_definition_for_create_removes_export_fields_without_mutating_original():
     definition = load_json_file(SAMPLE_RELEASE)
     original = deepcopy(definition)
@@ -111,4 +230,3 @@ def test_clean_definition_for_create_removes_export_fields_without_mutating_orig
     assert cleaned["environments"][0]["preDeployApprovals"]["approvals"][0]["id"] == 0
     assert cleaned["environments"][0]["postDeployApprovals"]["approvals"][0]["id"] == 0
     assert definition == original
-

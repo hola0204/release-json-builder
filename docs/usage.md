@@ -107,6 +107,43 @@ samples/sample_factory_release_export.json
 
 ## 五、修改單一 Release JSON
 
+建議先用 **Quick Builder**。只有 Quick Builder 沒有涵蓋的欄位，才進 Advanced Table 手動修改。
+
+### Quick Builder
+
+Quick Builder 是給一般使用者的主要入口，不需要理解完整 JSON。
+
+可修改：
+
+- Release name
+- Folder path
+- Release name format
+- Artifact alias
+- Build definition id
+- Stage name
+- Queue id
+- Azure App Service service connection
+- Resource group
+- Web app name
+- Package path
+- Kubernetes service connection
+- Namespace
+- Manifest path
+- Container image
+- Helm chart path
+- `app_name`
+- `env_name`
+
+操作方式：
+
+1. 填入要修改的欄位。
+2. 選 **只預覽變更** 或 **套用到目前 JSON**。
+3. 點 **產生 Quick Builder 結果**。
+4. 先看變更摘要與 validation。
+5. 確認後再下載 JSON。
+
+如果 JSON 很複雜，首頁會建議你優先使用 Quick Builder，避免直接面對大量 task inputs。
+
 ### Basic Settings
 
 可修改：
@@ -184,8 +221,19 @@ validation_report.csv
 工廠情境 sample 可以搭配：
 
 ```text
+samples/sample_factory_release_export.json
 samples/sample_factory_batch.csv
 ```
+
+這組 sample 會測：
+
+- Kubernetes service connection
+- namespace
+- manifest path
+- container image
+- stage name
+- queueId
+- app/env variables
 
 ## 七、Batch CSV 欄位說明
 
@@ -194,6 +242,8 @@ samples/sample_factory_batch.csv
 | 欄位 | 用途 |
 | --- | --- |
 | `new_release_name` | 新 release definition name |
+| `artifact_index` | 目標 artifact index；未填時 artifact alias / build id 預設修改第 0 個 artifact |
+| `environment_index` | 目標 environment/stage index；未填時 stage name / queueId 預設修改第 0 個 stage，但 matching task inputs / env vars 會套用到所有 environments |
 | `folder_path` | Azure DevOps folder path |
 | `release_name_format` | releaseNameFormat |
 | `artifact_alias` | 第一個 artifact alias |
@@ -206,6 +256,11 @@ samples/sample_factory_batch.csv
 | `resource_group` | 常見 resource group input |
 | `web_app_name` | 常見 web app name input |
 | `package_path` | 常見 package path input |
+| `kubernetes_service_connection_id` | 常見 Kubernetes service connection input |
+| `namespace` | Kubernetes namespace |
+| `manifest_path` | Kubernetes manifest path |
+| `container_image` | Kubernetes container image |
+| `helm_chart_path` | Helm chart path |
 
 ## 八、Azure API Dry-run
 

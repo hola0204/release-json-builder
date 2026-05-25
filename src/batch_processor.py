@@ -25,8 +25,8 @@ def load_batch_file(source: Any) -> pd.DataFrame:
         source.seek(0)
 
     if name.lower().endswith((".xlsx", ".xls")):
-        return pd.read_excel(source)
-    return pd.read_csv(source)
+        return pd.read_excel(source, dtype=str)
+    return pd.read_csv(source, dtype=str)
 
 
 def _sanitize_filename(value: Any, fallback: str) -> str:

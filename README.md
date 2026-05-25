@@ -167,16 +167,66 @@ EOF
 2. 到 **Upload Template**。
 3. 上傳 `samples/sample_release_export.json`，或你從 Azure DevOps 匯出的 JSON。
 4. 點 **Load Template**。
-5. 到各 tab 修改資料：
+5. 回到 **首頁 / 智慧總覽**，先看複雜度、部署類型、風險提示。
+6. 優先到 **Quick Builder** 修改常用欄位。
+7. 如果 Quick Builder 不夠，再到各 Advanced Table tab 修改細節：
    - **Basic Settings**：修改 `name`、`path`、`releaseNameFormat`、`description`
    - **Artifacts**：修改 artifact alias、build definition id、sourceId
    - **Stages / Variables**：修改 stage name、queueId、release variables、environment variables
    - **Task Inputs**：修改 workflow task inputs，例如 service connection、resource group、package path
-6. 每個 tab 修改後，記得點對應的 **Apply** button。
-7. 到 **Validate / Preview / Export**。
-8. 確認 validation 結果。
-9. 預覽 JSON。
-10. 點 **Download JSON**。
+8. 每個 tab 修改後，記得點對應的 **Apply** button。
+9. 到 **Validate / Preview / Export**。
+10. 確認 validation 結果。
+11. 預覽 JSON。
+12. 點 **Download JSON**。
+
+## 產品化操作設計
+
+只把 JSON 攤平成表格，對工程師可用，但對生產線使用者仍然太接近原始 JSON。現在 GUI 分成兩層：
+
+- **Quick Builder**：給一般使用者。只需要填 release name、folder path、artifact、stage、queueId、App Service 或 K8S 常見欄位。
+- **Advanced Table**：給 DevOps/平台工程師。需要細修未知 task input、自訂 plugin task、特殊 variables 時使用。
+
+首頁會顯示：
+
+- artifacts 數量
+- stages 數量
+- task inputs 數量
+- variables 數量
+- complexity score
+- 偵測到的部署類型，例如 Azure App Service、Kubernetes / Helm、Script
+- 風險提示與建議操作模式
+
+### Quick Builder 可處理的常見欄位
+
+Azure App Service：
+
+- service connection
+- resource group
+- web app name
+- package path
+
+Kubernetes / Helm：
+
+- Kubernetes service connection
+- namespace
+- manifest path
+- container image
+- Helm chart path
+
+通用：
+
+- release name
+- folder path
+- release name format
+- artifact alias
+- build definition id
+- stage name
+- queueId
+- `app_name`
+- `env_name`
+
+## JK8S / Kubernetes Sample 測試
 
 如果想觀察比較像工廠生產情境、欄位也比較雜的 template，可以改上傳：
 
@@ -188,15 +238,20 @@ samples/sample_factory_release_export.json
 
 - 廠區：`factory_site`
 - JK8S cluster：`jk8s_cluster`
-- 部署環境：`deploy_env`
 - 程式名稱：`app_name`
 - namespace
-- image repository / image tag
 - Kubernetes service connection
-- DEV / QA / PROD stages
-- render manifest、deploy manifest、smoke test、audit record 等 workflow tasks
+- manifest path
+- container image
+- render manifest、deploy manifest、smoke test 等 workflow tasks
 
-它的目的不是代表真實公司設定，而是讓我們有一份「欄位夠雜」的樣本，可以觀察目前 GUI 哪些地方對少用的人不夠直覺。
+批次測試可以上傳：
+
+```text
+samples/sample_factory_batch.csv
+```
+
+這樣可以驗證 Quick Builder / Batch 對 K8S 欄位的自動替換是否符合預期。
 
 ## 批次產生 JSON
 
@@ -225,6 +280,8 @@ validation_report.csv
 
 ```text
 new_release_name
+artifact_index
+environment_index
 folder_path
 release_name_format
 artifact_alias
@@ -237,7 +294,14 @@ service_connection_id
 resource_group
 web_app_name
 package_path
+kubernetes_service_connection_id
+namespace
+manifest_path
+container_image
+helm_chart_path
 ```
+
+`artifact_index` 與 `environment_index` 是可選欄位。Batch CSV 未填時，`artifact_alias` / `build_definition_id` 會修改第 0 個 artifact，`stage_name` / `queue_id` 會修改第 0 個 stage；但 matching task inputs / environment variables 會維持既有批次相容行為，套用到所有 environments。Quick Builder 會永遠送出明確 index，所以只修改目前選到的 artifact / stage。
 
 ## Azure DevOps API 使用方式
 

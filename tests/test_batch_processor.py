@@ -11,7 +11,11 @@ from src.batch_processor import (
     write_result_csv,
 )
 from src.json_loader import load_json_file
-from tests.conftest import SAMPLE_BATCH, SAMPLE_RELEASE
+from tests.conftest import PROJECT_ROOT, SAMPLE_BATCH, SAMPLE_RELEASE
+
+
+FACTORY_BATCH = PROJECT_ROOT / "samples" / "sample_factory_batch.csv"
+FACTORY_RELEASE = PROJECT_ROOT / "samples" / "sample_factory_release_export.json"
 
 
 def test_batch_processor_generates_definitions_from_sample_csv():
@@ -57,3 +61,60 @@ def test_batch_processor_creates_zip_with_expected_files():
     assert "validation_report.csv" in names
     assert any(name.startswith("generated_jsons/") and name.endswith(".json") for name in names)
 
+
+def test_batch_processor_generates_kubernetes_definitions():
+    template = load_json_file(FACTORY_RELEASE)
+    batch = load_batch_file(FACTORY_BATCH)
+
+    generation = generate_definitions_from_batch(template, batch)
+    first = generation["definitions"][0]["definition"]
+    inputs = first["environments"][0]["deployPhases"][0]["workflowTasks"][1]["inputs"]
+
+    assert first["name"] == "MES API DEV"
+    assert inputs["kubernetesServiceEndpoint"] == "jk8s-dev-service-connection"
+    assert inputs["namespace"] == "mes-dev"
+    assert inputs["containers"] == "factoryacr.azurecr.io/mes-api:$(Build.BuildNumber)"
+    assert generation["results"][0]["status"] == "passed"
+
+
+def test_batch_file_preserves_string_like_values(tmp_path):
+    csv_path = tmp_path / "batch.csv"
+    csv_path.write_text(
+        "\n".join(
+            [
+                "new_release_name,app_name,namespace,container_image,release_note",
+                "Release 00123,00123,ns-00123,factory/app:00123,00123",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    batch = load_batch_file(csv_path)
+
+    assert batch.loc[0, "app_name"] == "00123"
+    assert batch.loc[0, "namespace"] == "ns-00123"
+    assert batch.loc[0, "container_image"] == "factory/app:00123"
+    assert batch.loc[0, "release_note"] == "00123"
+
+
+def test_batch_generation_preserves_release_variable_and_k8s_strings(tmp_path):
+    template = load_json_file(FACTORY_RELEASE)
+    csv_path = tmp_path / "batch.csv"
+    csv_path.write_text(
+        "\n".join(
+            [
+                "new_release_name,environment_index,app_name,namespace,container_image",
+                "Release 00123,0,00123,ns-00123,factory/app:00123",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    batch = load_batch_file(csv_path)
+
+    generation = generate_definitions_from_batch(template, batch)
+    definition = generation["definitions"][0]["definition"]
+    inputs = definition["environments"][0]["deployPhases"][0]["workflowTasks"][1]["inputs"]
+
+    assert definition["variables"]["app_name"]["value"] == "00123"
+    assert inputs["namespace"] == "ns-00123"
+    assert inputs["containers"] == "factory/app:00123"
